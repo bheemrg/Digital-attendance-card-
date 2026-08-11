@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance Card - Employee Master</title>
+
+<style>
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#eef2ff;
+  margin:0;
+}
+.controls{
+  padding:8px;
+  background:#1f3cff;
+  color:#fff;
+  font-weight:bold;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+}
+.controls input,.controls select,.controls button,.manager button{
+  padding:5px;
+  font-weight:bold;
+}
+#searchBox{
+  position:relative;
+}
+#searchResult{
+  position:absolute;
+  top:30px;
+  left:0;
+  width:300px;
+  max-height:180px;
+  overflow:auto;
+  background:#fff;
+  color:#000;
+  border:1px solid #ccc;
+  z-index:10;
+}
+#searchResult div{
+  padding:5px;
+  cursor:pointer;
+  font-weight:bold;
+}
+#searchResult div:hover{
+  background:#cfd9ff;
+}
+.card{
+  width:96%;
+  margin:10px auto;
+  background:#fff;
+  padding:8px;
+  border:3px solid #000;
+  box-sizing:border-box;
+}
+.topRow{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.refBox{
+  font-weight:900;
+  font-size:13px;
+}
+.heading{
+  text-align:center;
+  font-size:20px;
+  font-weight:900;
+  flex:1;
+}
+.company{
+  text-align:center;
+  font-size:22px;
+  font-weight:900;
+  background:#2d46ff;
+  color:#fff;
+  padding:6px;
+  margin-top:4px;
+}
+.emp-info{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+  font-weight:900;
+  margin:6px 0;
+  font-size:14px;
+}
+.tables{
+  display:flex;
+  gap:8px;
+}
+table{
+  width:49%;
+  border-collapse:collapse;
+  font-size:11px;
+}
+th,td{
+  border:1px solid #000;
+  text-align:center;
+  padding:2px;
+  font-weight:900;
+}
+th{
+  background:#cfd9ff;
+}
+.weekly-off{
+  background:#fff2b3;
+}
+.summary{
+  margin-top:6px;
+  background:#c9ffd6;
+  font-weight:900;
+  padding:4px;
+  text-align:center;
+}
+input.time{
+  width:55px;
+  border:none;
+  text-align:center;
+  font-weight:900;
+  background:#f2f2f2;
+}
+input:disabled{
+  background:#e0e0e0;
+}
+
+.manager{
+  width:96%;
+  margin:10px auto;
+  background:#fff;
+  border:2px solid #333;
+  padding:8px;
+  box-sizing:border-box;
+}
+.manager h3{
+  margin:2px 0 8px;
+}
+.manager-list{
+  max-height:260px;
+  overflow:auto;
+}
+.emp-item{
+  border:1px solid #bbb;
+  padding:6px;
+  margin:4px 0;
+  display:flex;
+  justify-content:space-between;
+  gap:5px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.badge{
+  font-size:11px;
+  font-weight:bold;
+}
+.danger{
+  background:#ffd7d7;
+}
+.warn{
+  background:#fff2b3;
+}
+.status{
+  font-weight:bold;
+  padding:5px;
+}
+.hidden{
+  display:none;
+}
+
+@media print{
+  @page{
+    size:A4 landscape;
+    margin:10mm;
+  }
+
+  .controls,
+  #searchResult,
+  .actionBtns,
+  .manager{
+    display:none!important;
+  }
+
+  body{
+    background:#fff;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+
+  .card{
+    width:297mm;
+    min-height:105mm;
+    margin:0 auto;
+    padding:8mm;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="controls">
+
+  Company
+  <input id="companyInput">
+
+  Employee
+  <input id="empName">
+
+  Father
+  <input id="fatherName">
+
+  Designation
+  <input id="designation">
+
+  Department
+  <input id="department">
+
+  Mobile
+  <input id="empMobile" placeholder="Optional">
+
+  Month
+  <select id="month"></select>
+
+  Year
+  <select id="year"></select>
+
+  <button onclick="openOrCreateCard()">Open Card</button>
+
+  <button onclick="showEmployeeManager()">
+    Employee Master
+  </button>
+
+  <div id="searchBox">
+
+    <input
+      id="search"
+      placeholder="Search Name / Mobile / Employee ID"
+    >
+
+    <div id="searchResult"></div>
+
+  </div>
+
+</div>
+
+
+<!-- EMPLOYEE MASTER -->
+
+<div id="manager" class="manager hidden">
+
+  <h3>Employee Master</h3>
+
+  <div
+    class="status"
+    id="managerStatus">
+  </div>
+
+  <input
+    id="managerSearch"
+    placeholder="Search employee..."
+    style="width:240px"
+  >
+
+  <div
+    id="managerList"
+    class="manager-list">
+  </div>
+
+</div>
+
+
+<!-- ATTENDANCE CARD -->
+
+<div class="card">
+
+  <div class="topRow">
+
+    <div class="refBox">
+
+      REF NO:
+
+      <input
+        id="refNo"
+        style="width:120px;font-weight:900"
+      >
+
+    </div>
+
+    <div class="heading">
+      ATTENDANCE CARD
+    </div>
+
+    <div style="width:140px"></div>
+
+  </div>
+
+
+  <div
+    class="company"
+    id="companyName">
+  </div>
+
+
+  <div class="emp-info">
+
+    <div>
+      EMPLOYEE :
+      <span id="eName"></span>
+    </div>
+
+    <div>
+      FATHER :
+      <span id="eFather"></span>
+    </div>
+
+    <div>
+      DESIGNATION :
+      <span id="eDes"></span>
+    </div>
+
+    <div>
+      DEPARTMENT :
+      <span id="eDept"></span>
+    </div>
+
+    <div>
+      MONTH :
+      <span id="eMonth"></span>
+    </div>
+
+    <div>
+      EMPLOYEE ID :
+      <span id="eId"></span>
+    </div>
+
+  </div>
+
+
+  <div class="tables">
+
+    <table id="leftTable">
+
+      <thead>
+
+        <tr>
+          <th colspan="7">
+            1 – 15
+          </th>
+        </tr>
+
+        <tr>
+          <th>DAY</th>
+          <th>IN</th>
+          <th>OUT</th>
+          <th>IN</th>
+          <th>OUT</th>
+          <th>OT</th>
+          <th>SIGN</th>
+        </tr>
+
+      </thead>
+
+      <tbody></tbody>
+
+    </table>
+
+
+    <table id="rightTable">
+
+      <thead>
+
+        <tr>
+          <th colspan="7">
+            16 – 31
+          </th>
+        </tr>
+
+        <tr>
+          <th>DAY</th>
+          <th>IN</th>
+          <th>OUT</th>
+          <th>IN</th>
+          <th>OUT</th>
+          <th>OT</th>
+          <th>SIGN</th>
+        </tr>
+
+      </thead>
+
+      <tbody></tbody>
+
+    </table>
+
+  </div>
+
+
+  <div
+    class="summary"
+    id="summary">
+  </div>
+
+
+  <div
+    class="actionBtns"
+    style="text-align:center;margin-top:6px">
+
+    <button onclick="enableEdit()">
+      ✏️ Edit
+    </button>
+
+    <button onclick="saveCard()">
+      💾 Save
+    </button>
+
+    <button onclick="printAndWhatsApp()">
+      📤 WhatsApp
+    </button>
+
+    <button onclick="window.print()">
+      📄 PDF
+    </button>
+
+  </div>
+
+</div>
+
+
+<script>
+
+let USER_ROLE="VIEWER";
+
+const HR_PASSWORD="hr123";
+
+const ADMIN_PASSWORD="admin123";
+
+
+const monthSel=
+document.getElementById("month");
+
+const yearSel=
+document.getElementById("year");
+
+const leftBody=
+document.querySelector("#leftTable tbody");
+
+const rightBody=
+document.querySelector("#rightTable tbody");
+
+const search=
+document.getElementById("search");
+
+const searchResult=
+document.getElementById("searchResult");
+
+const companyInput=
+document.getElementById("companyInput");
+
+const empName=
+document.getElementById("empName");
+
+const fatherName=
+document.getElementById("fatherName");
+
+const designation=
+document.getElementById("designation");
+
+const department=
+document.getElementById("department");
+
+const empMobile=
+document.getElementById("empMobile");
+
+const refNo=
+document.getElementById("refNo");
+
+const companyName=
+document.getElementById("companyName");
+
+const eName=
+document.getElementById("eName");
+
+const eFather=
+document.getElementById("eFather");
+
+const eDes=
+document.getElementById("eDes");
+
+const eDept=
+document.getElementById("eDept");
+
+const eMonth=
+document.getElementById("eMonth");
+
+const eId=
+document.getElementById("eId");
+
+const summary=
+document.getElementById("summary");
+
+
+const manager=
+document.getElementById("manager");
+
+const managerList=
+document.getElementById("managerList");
+
+const managerStatus=
+document.getElementById("managerStatus");
+
+const managerSearch=
+document.getElementById("managerSearch");
+
+
+let currentCard=null;
+
+let currentEmployeeId=null;
+
+
+/* MONTH */
+
+for(let m=0;m<12;m++){
+
+  monthSel.innerHTML+=
+  `<option value="${m}">
+    ${m+1}
+  </option>`;
+
+}
+
+
+/* YEAR */
+
+for(let y=2023;y<=2035;y++){
+
+  yearSel.innerHTML+=
+  `<option>${y}</option>`;
+
+}
+
+
+/* HELPERS */
+
+function monthName(m){
+
+ return [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+ ][m];
+
+}
+
+
+function daysInMonth(m,y){
+
+ return new Date(y,m+1,0).getDate();
+
+}
+
+
+function isSaturday(d,m,y){
+
+ return new Date(y,m,d).getDay()===6;
+
+}
+
+
+function getDB(){
+
+ try{
+
+   return JSON.parse(
+     localStorage.getItem("ATT_DB")||"{}"
+   );
+
+ }catch(e){
+
+   return {};
+
+ }
+
+}
+
+
+function setDB(d){
+
+ localStorage.setItem(
+   "ATT_DB",
+   JSON.stringify(d)
+ );
+
+}
+
+
+function getEmployees(){
+
+ try{
+
+   return JSON.parse(
+     localStorage.getItem("EMP_MASTER")||"{}"
+   );
+
+ }catch(e){
+
+   return {};
+
+ }
+
+}
+
+
+function setEmployees(d){
+
+ localStorage.setItem(
+   "EMP_MASTER",
+   JSON.stringify(d)
+ );
+
+}
+
+
+function norm(v){
+
+ return String(v||"")
+   .trim()
+   .toLowerCase()
+   .replace(/\s+/g," ");
+
+}
+
+
+function digits(v){
+
+ return String(v||"")
+   .replace(/\D/g,"");
+
+}
+
+
+/* EMPLOYEE ID */
+
+function nextEmployeeId(){
+
+ const emps=getEmployees();
+
+ let max=0;
+
+ Object.values(emps).forEach(e=>{
+
+   let n=parseInt(
+     String(e.employeeId||"")
+     .replace(/\D/g,"")
+   )||0;
+
+   if(n>max)
+     max=n;
+
+ });
+
+ return "EMP-"+String(max+1)
+   .padStart(5,"0");
+
+}
+
+
+/* DUPLICATE SIGNATURE */
+
+function employeeSignature(o){
+
+ return [
+
+   norm(o.name),
+
+   norm(o.father),
+
+   digits(o.mobile),
+
+   norm(o.des),
+
+   norm(o.dept)
+
+ ].join("|");
+
+}
+
+
+/* DUPLICATE CHECK */
+
+function findPossibleDuplicates(
+  form,
+  excludeId
+){
+
+ const out=[];
+
+ const sig=
+ employeeSignature(form);
+
+ Object.values(getEmployees())
+ .forEach(e=>{
+
+   if(e.employeeId===excludeId)
+     return;
+
+   const exact=
+   employeeSignature(e)===sig;
+
+   const core=
+     norm(e.name)===norm(form.name)
+     &&
+     norm(e.father)===norm(form.father)
+     &&
+     (
+       digits(e.mobile)===""
+       ||
+       digits(form.mobile)===""
+       ||
+       digits(e.mobile)===digits(form.mobile)
+     );
+
+   if(exact||core){
+
+     out.push(e);
+
+   }
+
+ });
+
+ return out;
+
+}
+
+
+/* CREATE / USE EMPLOYEE */
+
+function ensureEmployee(form){
+
+ const possible=
+ findPossibleDuplicates(
+   form,
+   form.employeeId
+ );
+
+ if(possible.length){
+
+   const p=possible[0];
+
+   const ok=confirm(
+
+`Possible duplicate found:
+
+${p.employeeId}
+${p.name}
+${p.father||""}
+${p.designation||p.des||""} | ${p.dept||""}
+Mobile: ${p.mobile||"None"}
+
+Use existing employee?
+
+OK = Use existing
+Cancel = Do not create`
+
+   );
+
+   if(ok)
+     return p;
+
+   return null;
+
+ }
+
+
+ const emps=getEmployees();
+
+ const id=
+ form.employeeId ||
+ nextEmployeeId();
+
+
+ emps[id]={
+
+   employeeId:id,
+
+   name:form.name,
+
+   father:form.father,
+
+   des:form.des,
+
+   dept:form.dept,
+
+   mobile:form.mobile,
+
+   company:form.company,
+
+   ref:
+     form.ref ||
+     ("REF-"+Date.now())
+
+ };
+
+
+ setEmployees(emps);
+
+ return emps[id];
+
+}
+
+
+/* CARD ID */
+
+function cardId(id,m,y){
+
+ return id+"_"+m+"_"+y;
+
+}
+
+
+/* GET EMPLOYEE */
+
+function getEmployee(id){
+
+ return getEmployees()[id]||null;
+
+}
+
+
+/* OPEN CARD */
+
+function openOrCreateCard(){
+
+ if(!empName.value.trim()){
+
+   return alert(
+     "Employee name required"
+   );
+
+ }
+
+
+ const form={
+
+   employeeId:currentEmployeeId,
+
+   name:empName.value,
+
+   father:fatherName.value,
+
+   des:designation.value,
+
+   dept:department.value,
+
+   mobile:empMobile.value,
+
+   company:companyInput.value,
+
+   ref:refNo.value
+
+ };
+
+
+ const employee=
+ ensureEmployee(form);
+
+
+ if(!employee)
+   return;
+
+
+ currentEmployeeId=
+ employee.employeeId;
+
+
+ const db=getDB();
+
+ const id=
+ cardId(
+   employee.employeeId,
+   +monthSel.value,
+   +yearSel.value
+ );
+
+
+ if(!db[id]){
+
+   db[id]={
+
+     employeeId:
+       employee.employeeId,
+
+     month:
+       +monthSel.value,
+
+     year:
+       +yearSel.value,
+
+     att:{}
+
+   };
+
+ }
+
+
+ setDB(db);
+
+
+ currentCard=id;
+
+
+ renderCard(
+   db[id],
+   employee
+ );
+
+
+ disableEdit();
+
+}
+
+
+/* RENDER CARD */
+
+function renderCard(
+ d,
+ employee=getEmployee(d.employeeId)
+){
+
+ if(!employee)
+   return;
+
+
+ refNo.value=
+ employee.ref||"";
+
+
+ companyName.innerText=
+ employee.company||"";
+
+
+ eName.innerText=
+ employee.name||"";
+
+
+ eFather.innerText=
+ employee.father||"";
+
+
+ eDes.innerText=
+ employee.des||"";
+
+
+ eDept.innerText=
+ employee.dept||"";
+
+
+ eMonth.innerText=
+ monthName(+d.month)
+ +" "
+ +d.year;
+
+
+ eId.innerText=
+ employee.employeeId;
+
+
+ companyInput.value=
+ employee.company||"";
+
+
+ empName.value=
+ employee.name||"";
+
+
+ fatherName.value=
+ employee.father||"";
+
+
+ designation.value=
+ employee.des||"";
+
+
+ department.value=
+ employee.dept||"";
+
+
+ empMobile.value=
+ employee.mobile||"";
+
+
+ leftBody.innerHTML="";
+
+ rightBody.innerHTML="";
+
+
+ const total=
+ daysInMonth(
+   +d.month,
+   +d.year
+ );
+
+
+ for(let i=1;i<=15;i++){
+
+   leftBody.appendChild(
+     row(i,total,d)
+   );
+
+ }
+
+
+ for(let i=16;i<=31;i++){
+
+   rightBody.appendChild(
+     row(i,total,d)
+   );
+
+ }
+
+
+ calcSummary(d);
+
+}
+
+
+/* ATTENDANCE ROW */
+
+function row(
+ day,
+ total,
+ data
+){
+
+ const tr=
+ document.createElement("tr");
+
+
+ if(
+   day<=total &&
+   isSaturday(
+     day,
+     +data.month,
+     +data.year
+   )
+ ){
+
+   tr.className=
+     "weekly-off";
+
+ }
+
+
+ if(day>total){
+
+   tr.innerHTML=
+   "<td></td><td colspan='6'></td>";
+
+   return tr;
+
+ }
+
+
+ const a=
+ data.att[day]||{};
+
+
+ tr.innerHTML=`
+
+ <td>${day}</td>
+
+ <td>
+   <input
+     class="time"
+     disabled
+     value="${a.in1||""}">
+ </td>
+
+ <td>
+   <input
+     class="time"
+     disabled
+     value="${a.out1||""}">
+ </td>
+
+ <td>
+   <input
+     class="time"
+     disabled
+     value="${a.in2||""}">
+ </td>
+
+ <td>
+   <input
+     class="time"
+     disabled
+     value="${a.out2||""}">
+ </td>
+
+ <td>
+   <input
+     class="time"
+     disabled
+     value="${a.ot||""}">
+ </td>
+
+ <td></td>
+
+ `;
+
+
+ return tr;
+
+}
+
+
+/* EDIT */
+
+function enableEdit(){
+
+ if(USER_ROLE==="VIEWER"){
+
+   const p=
+   prompt(
+     "HR / Admin Password"
+   );
+
+
+   if(p===HR_PASSWORD){
+
+     USER_ROLE="HR";
+
+   }
+
+   else if(
+     p===ADMIN_PASSWORD
+   ){
+
+     USER_ROLE="ADMIN";
+
+   }
+
+   else{
+
+     return alert(
+       "Access Denied"
+     );
+
+   }
+
+ }
+
+
+ document
+ .querySelectorAll(
+   ".card input"
+ )
+ .forEach(i=>{
+
+   i.disabled=false;
+
+ });
+
+}
+
+
+/* DISABLE EDIT */
+
+function disableEdit(){
+
+ document
+ .querySelectorAll(
+   ".card input"
+ )
+ .forEach(i=>{
+
+   i.disabled=true;
+
+ });
+
+}
+
+
+/* SAVE */
+
+function saveCard(){
+
+ if(
+   !currentCard ||
+   !currentEmployeeId
+ )
+   return;
+
+
+ const emps=
+ getEmployees();
+
+ const dEmp=
+ emps[currentEmployeeId];
+
+
+ if(!dEmp)
+   return;
+
+
+ const form={
+
+   employeeId:
+     currentEmployeeId,
+
+   name:empName.value,
+
+   father:fatherName.value,
+
+   des:designation.value,
+
+   dept:department.value,
+
+   mobile:empMobile.value,
+
+   company:companyInput.value,
+
+   ref:refNo.value
+
+ };
+
+
+ const dup=
+ findPossibleDuplicates(
+   form,
+   currentEmployeeId
+ );
+
+
+ if(
+   dup.length &&
+   !confirm(
+     "Another employee record appears to match. Save anyway?"
+   )
+ ){
+
+   return;
+
+ }
+
+
+ Object.assign(
+   dEmp,
+   {
+
+     name:form.name,
+
+     father:form.father,
+
+     des:form.des,
+
+     dept:form.dept,
+
+     mobile:form.mobile,
+
+     company:form.company,
+
+     ref:form.ref
+
+   }
+ );
+
+
+ setEmployees(emps);
+
+
+ const db=getDB();
+
+ const d=db[currentCard];
+
+
+ [
+   leftBody,
+   rightBody
+ ]
+ .forEach(tb=>{
+
+   [
+     ...tb.rows
+   ].forEach(r=>{
+
+     const day=
+       +r.cells[0]?.innerText;
+
+
+     if(day){
+
+       d.att[day]={
+
+         in1:
+           r.cells[1]
+           .children[0].value,
+
+         out1:
+           r.cells[2]
+           .children[0].value,
+
+         in2:
+           r.cells[3]
+           .children[0].value,
+
+         out2:
+           r.cells[4]
+           .children[0].value,
+
+         ot:
+           r.cells[5]
+           .children[0].value
+
+       };
+
+     }
+
+   });
+
+ });
+
+
+ setDB(db);
+
+
+ USER_ROLE="VIEWER";
+
+ disableEdit();
+
+ renderCard(
+   d,
+   dEmp
+ );
+
+
+ alert("Saved");
+
+}
+
+
+/* DELETE EMPLOYEE */
+
+function deleteEmployee(id){
+
+ const emps=
+ getEmployees();
+
+ const e=
+ emps[id];
+
+
+ if(!e)
+   return;
+
+
+ if(USER_ROLE!=="ADMIN"){
+
+   const p=
+   prompt(
+     "Admin Password"
+   );
+
+
+   if(p!==ADMIN_PASSWORD){
+
+     return alert(
+       "Access Denied"
+     );
+
+   }
+
+
+   USER_ROLE="ADMIN";
+
+ }
+
+
+ const db=getDB();
+
+
+ const cards=
+ Object.keys(db)
+ .filter(
+   k=>
+     db[k].employeeId===id
+ );
+
+
+ const ok=
+ confirm(
+
+`DELETE EMPLOYEE?
+
+${e.employeeId}
+${e.name}
+${e.father||""}
+${e.mobile||""}
+
+This deletes ${cards.length} attendance card(s).`
+
+ );
+
+
+ if(!ok)
+   return;
+
+
+ delete emps[id];
+
+
+ cards.forEach(
+   k=>delete db[k]
+ );
+
+
+ setEmployees(emps);
+
+ setDB(db);
+
+
+ if(
+   currentEmployeeId===id
+ ){
+
+   currentEmployeeId=null;
+
+   currentCard=null;
+
+ }
+
+
+ renderEmployeeManager();
+
+}
+
+
+/* EDIT EMPLOYEE */
+
+function editEmployee(id){
+
+ const e=
+ getEmployee(id);
+
+
+ if(!e)
+   return;
+
+
+ const newName=
+ prompt(
+   "Employee Name",
+   e.name
+ );
+
+
+ if(newName===null)
+   return;
+
+
+ const newFather=
+ prompt(
+   "Father Name",
+   e.father||""
+ );
+
+
+ if(newFather===null)
+   return;
+
+
+ const newDes=
+ prompt(
+   "Designation",
+   e.des||""
+ );
+
+
+ if(newDes===null)
+   return;
+
+
+ const newDept=
+ prompt(
+   "Department",
+   e.dept||""
+ );
+
+
+ if(newDept===null)
+   return;
+
+
+ const newMobile=
+ prompt(
+   "Mobile",
+   e.mobile||""
+ );
+
+
+ if(newMobile===null)
+   return;
+
+
+ const form={
+
+   ...e,
+
+   name:newName,
+
+   father:newFather,
+
+   des:newDes,
+
+   dept:newDept,
+
+   mobile:newMobile
+
+ };
+
+
+ const dup=
+ findPossibleDuplicates(
+   form,
+   id
+ );
+
+
+ if(
+   dup.length &&
+   !confirm(
+     "This change matches another employee. Save anyway?"
+   )
+ ){
+
+   return;
+
+ }
+
+
+ const emps=
+ getEmployees();
+
+
+ emps[id]=form;
+
+
+ setEmployees(emps);
+
+
+ renderEmployeeManager();
+
+
+ if(
+   currentEmployeeId===id &&
+   currentCard
+ ){
+
+   renderCard(
+     getDB()[currentCard],
+     form
+   );
+
+ }
+
+}
+
+
+/* MERGE */
+
+function mergeEmployees(
+ sourceId,
+ targetId
+){
+
+ if(
+   USER_ROLE!=="ADMIN"
+ ){
+
+   const p=
+   prompt(
+     "Admin Password"
+   );
+
+
+   if(p!==ADMIN_PASSWORD){
+
+     return alert(
+       "Access Denied"
+     );
+
+   }
+
+
+   USER_ROLE="ADMIN";
+
+ }
+
+
+ const emps=
+ getEmployees();
+
+
+ const src=
+ emps[sourceId];
+
+ const tar=
+ emps[targetId];
+
+
+ if(!src || !tar)
+   return;
+
+
+ const db=
+ getDB();
+
+
+ const sourceCards=
+ Object.keys(db)
+ .filter(
+   k=>
+     db[k].employeeId===
+     sourceId
+ );
+
+
+ let conflicts=0;
+
+
+ sourceCards.forEach(
+ sk=>{
+
+   const s=
+     db[sk];
+
+   const tk=
+     cardId(
+       targetId,
+       s.month,
+       s.year
+     );
+
+
+   if(!db[tk]){
+
+     db[tk]={
+
+       ...s,
+
+       employeeId:
+         targetId
+
+     };
+
+   }
+
+   else{
+
+     Object.keys(
+       s.att||{}
+     ).forEach(
+       day=>{
+
+         if(
+           !db[tk].att[day]
+         ){
+
+           db[tk].att[day]=
+             s.att[day];
+
+         }
+
+         else if(
+           JSON.stringify(
+             db[tk].att[day]
+           )!==
+           JSON.stringify(
+             s.att[day]
+           )
+         ){
+
+           conflicts++;
+
+         }
+
+       }
+     );
+
+   }
+
+
+   delete db[sk];
+
+ }
+ );
+
+
+ delete emps[sourceId];
+
+
+ setDB(db);
+
+ setEmployees(emps);
+
+
+ alert(
+ `Merge complete.
+
+${conflicts}
+attendance conflict(s) need manual review.`
+ );
+
+
+ renderEmployeeManager();
+
+}
+
+
+/* MERGE PROMPT */
+
+function mergePrompt(
+ sourceId
+){
+
+ const src=
+ getEmployee(sourceId);
+
+
+ const candidates=
+ Object.values(
+   getEmployees()
+ )
+ .filter(
+   e=>
+     e.employeeId!==sourceId &&
+     norm(e.name)===
+     norm(src.name)
+ );
+
+
+ if(!candidates.length){
+
+   return alert(
+     "No same-name employee found."
+   );
+
+ }
+
+
+ const list=
+ candidates
+ .map(
+   (e,i)=>
+`${i+1}. ${e.employeeId} | ${e.name} | ${e.father||""} | ${e.des||""} | ${e.dept||""}`
+ )
+ .join("\n");
+
+
+ const n=
+ parseInt(
+   prompt(
+     "Select TARGET number:\n\n"
+     +list
+   )
+ );
+
+
+ const target=
+   candidates[n-1];
+
+
+ if(!target)
+   return;
+
+
+ if(
+   confirm(
+`Merge ${src.employeeId}
+into ${target.employeeId}?
+
+Source record will be removed.`
+   )
+ ){
+
+   mergeEmployees(
+     sourceId,
+     target.employeeId
+   );
+
+ }
+
+}
+
+
+/* EMPLOYEE MASTER */
+
+function showEmployeeManager(){
+
+ manager.classList.remove(
+   "hidden"
+ );
+
+ renderEmployeeManager();
+
+}
+
+
+function renderEmployeeManager(){
+
+ const q=
+   norm(
+     managerSearch.value
+   );
+
+
+ const all=
+   Object.values(
+     getEmployees()
+   );
+
+
+ const arr=
+   all.filter(
+     e=>
+       !q ||
+       [
+         e.employeeId,
+         e.name,
+         e.father,
+         e.des,
+         e.dept,
+         e.mobile
+       ]
+       .some(
+         v=>
+           norm(v)
+           .includes(q)
+       )
+   );
+
+
+ managerStatus.innerText=
+   `Employees: ${all.length}`;
+
+
+ managerList.innerHTML="";
+
+
+ if(!arr.length){
+
+   managerList.innerHTML=
+     "<div>No employees found.</div>";
+
+   return;
+
+ }
+
+
+ arr.forEach(
+ e=>{
+
+   const dup=
+     findPossibleDuplicates(
+       e,
+       e.employeeId
+     );
+
+
+   const div=
+     document.createElement(
+       "div"
+     );
+
+
+   div.className=
+     "emp-item"
+     +
+     (dup.length
+       ? " warn"
+       : "");
+
+
+   div.innerHTML=`
+
+<div>
+
+<b>
+${e.employeeId}
+</b>
+—
+${esc(e.name)}
+
+<br>
+
+<span class="badge">
+
+${esc(e.father||"")}
+|
+${esc(e.des||"")}
+|
+${esc(e.dept||"")}
+|
+${esc(e.mobile||"")}
+
+</span>
+
+${
+ dup.length
+ ?
+ `<br>
+ <span class="badge">
+ ⚠️ Possible duplicate:
+ ${dup.map(
+   x=>x.employeeId
+ ).join(", ")}
+ </span>`
+ :
+ ""
+}
+
+</div>
+
+
+<div>
+
+<button
+ onclick="loadEmployee('${e.employeeId}')">
+ Open
+</button>
+
+
+<button
+ onclick="editEmployee('${e.employeeId}')">
+ ✏️ Edit
+</button>
+
+
+${
+ dup.length
+ ?
+ `<button
+ onclick="mergePrompt('${e.employeeId}')">
+ 🔄 Merge
+ </button>`
+ :
+ ""
+}
+
+
+<button
+ class="danger"
+ onclick="deleteEmployee('${e.employeeId}')">
+ 🗑️ Delete
+</button>
+
+</div>
+
+`;
+
+
+   managerList.appendChild(
+     div
+   );
+
+ }
+ );
+
+}
+
+
+/* ESCAPE HTML */
+
+function esc(s){
+
+ return String(s)
+ .replace(
+   /[&<>"']/g,
+   c=>
+     ({
+       "&":"&amp;",
+       "<":"&lt;",
+       ">":"&gt;",
+       '"':"&quot;",
+       "'":"&#039;"
+     }[c])
+ );
+
+}
+
+
+/* LOAD EMPLOYEE */
+
+function loadEmployee(id){
+
+ const e=
+ getEmployee(id);
+
+
+ if(!e)
+   return;
+
+
+ currentEmployeeId=id;
+
+
+ empName.value=
+   e.name;
+
+
+ fatherName.value=
+   e.father||"";
+
+
+ designation.value=
+   e.des||"";
+
+
+ department.value=
+   e.dept||"";
+
+
+ empMobile.value=
+   e.mobile||"";
+
+
+ companyInput.value=
+   e.company||"";
+
+
+ refNo.value=
+   e.ref||"";
+
+
+ openOrCreateCard();
+
+
+ manager.classList.add(
+   "hidden"
+ );
+
+}
+
+
+/* SEARCH */
+
+search.addEventListener(
+ "input",
+ ()=>{
+
+   const q=
+     norm(search.value);
+
+
+   searchResult.innerHTML="";
+
+
+   if(!q)
+     return;
+
+
+   Object.values(
+     getEmployees()
+   )
+   .forEach(
+   e=>{
+
+     if(
+       [
+         e.name,
+         e.mobile,
+         e.employeeId,
+         e.father,
+         e.des,
+         e.dept
+       ]
+       .some(
+         v=>
+           norm(v)
+           .includes(q)
+       )
+     ){
+
+       const div=
+         document.createElement(
+           "div"
+         );
+
+
+       div.innerText=
+`${e.employeeId} | ${e.name} | ${e.mobile||"No Mobile"}`;
+
+
+       div.onclick=
+       ()=>{
+         loadEmployee(
+           e.employeeId
+         );
+       };
+
+
+       searchResult.appendChild(
+         div
+       );
+
+     }
+
+   });
+
+ }
+);
+
+
+/* MANAGER SEARCH */
+
+managerSearch.addEventListener(
+ "input",
+ renderEmployeeManager
+);
+
+
+/* WHATSAPP */
+
+function printAndWhatsApp(){
+
+ if(!empMobile.value){
+
+   return alert(
+     "Mobile not saved"
+   );
+
+ }
+
+
+ const msg=
+   encodeURIComponent(
+`Hello ${eName.innerText}, Your attendance card for ${eMonth.innerText} is ready.`
+   );
+
+
+ window.print();
+
+
+ setTimeout(
+ ()=>{
+
+   window.open(
+     `https://wa.me/${digits(empMobile.value)}?text=${msg}`,
+     "_blank"
+   );
+
+ },
+ 1200
+ );
+
+}
+
+
+/* SUMMARY */
+
+function calcSummary(d){
+
+ let p=0;
+
+ let r=0;
+
+ let a=0;
+
+ let h=0;
+
+ let ot=0;
+
+
+ Object.values(
+   d.att||{}
+ )
+ .forEach(
+ x=>{
+
+   const v=
+     [
+       x.in1,
+       x.out1,
+       x.in2,
+       x.out2
+     ]
+     .map(
+       t=>
+         (t||"")
+         .toUpperCase()
+     );
+
+
+   if(
+     v.some(
+       t=>/\d/.test(t)
+     )
+   )
+     p++;
+
+   else if(
+     v.includes("R")
+   )
+     r++;
+
+   else if(
+     v.includes("A")
+   )
+     a++;
+
+   else if(
+     v.includes("H")
+   )
+     h++;
+
+
+   ot+=
+     Number(
+       x.ot||0
+     );
+
+ }
+ );
+
+
+ summary.innerText=
+`PRESENT:${p} | REST:${r} | ABSENT:${a} | HOLIDAY:${h} | OT:${ot} HRS`;
+
+}
+
+
+/* DEFAULT MONTH/YEAR */
+
+const now=
+ new Date();
+
+
+monthSel.value=
+ now.getMonth();
+
+
+yearSel.value=
+ now.getFullYear();
+
+</script>
+
+</body>
+</html>
